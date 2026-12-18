@@ -14,6 +14,8 @@
 #include <zephyr/shell/shell.h>
 #include <zephyr/drivers/can.h>
 
+#include <stdlib.h>
+
 #include <drivers/ufirebirdii/ufirebirdii.h>
 
 // #include <lvgl.h>
@@ -457,23 +459,47 @@ static int shell_bit_ledtach(const struct shell* shell, size_t argc, char** argv
     return bit_ledtach() ? 0 : -1;
 }
 
-#if defined(CONFIG_CAN) && defined(CONFIG_EN_DEV_CAN0) && defined(CONFIG_EN_DEV_CAN1)
-
-enum can_bit_mode {
-    CAN_BIT_MODE_BASIC, // just check state of can devs
-    CAN_BIT_MODE_CONNECTED, // send frame to and from can0 <-> can1 if they are connected for testing
-    CAN_BIT_MODE_TALKER, // WIP. Send a frame out of can0 and can1, and check their state
-};
+#if defined(CONFIG_CAN) && (defined(CONFIG_EN_DEV_CAN0) || defined(CONFIG_EN_DEV_CAN1))
 
 enum bit_can_node {
     BIT_CAN_NODE_CAN0,
     BIT_CAN_NODE_CAN1
 };
 
+static bool bit_can_basic(enum bit_can_node node) {
+    const struct device *can_dev = node == 0 ? role_devs->dev_can0 : role_devs->dev_can1;
+    devstat_t can_dev_state = node == 0 ? role_devs->dev_can0_stat : role_devs->dev_can1_stat;
+
+    if (can_dev_state != DEVSTAT_RDY) {
+        LOG_WRN("CAN%c\t\tSKIP", node + '0');
+        return true;
+    } 
+    
+    enum can_state can_state = get_can_state(can_dev);
+    if (can_state != CAN_STATE_ERROR_ACTIVE) {
+        LOG_ERR("CAN%c invalid state: %s", node + '0', can_state_tostr(can_state));
+        if (node == 0)
+            role_devs->dev_can0_stat = DEVSTAT_ERR;
+        else
+            role_devs->dev_can1_stat = DEVSTAT_ERR;
+    }
+
+    LOG_INF("CAN%c\t\tOK", node + '0');
+    return true;
+}
+
+#if defined(CONFIG_EN_DEV_CAN0) && defined(CONFIG_EN_DEV_CAN1)
+
+enum can_bit_mode {
+    CAN_BIT_MODE_CONNECTED, // send frame to and from can0 <-> can1 if they are connected for testing
+    CAN_BIT_MODE_TALKER, // WIP. Send a frame out of can0 and can1, and check their state
+};
+
 static volatile bool bit_can0_tx_ok_flag = false;
 static volatile bool bit_can1_tx_ok_flag = false;
 K_SEM_DEFINE(bit_can_tx_sem, 0, 1);
 void bit_can_tx_cb(const struct device* dev, int error, void *user_data) {
+    ARG_UNUSED(dev);
     enum bit_can_node sender = (enum bit_can_node)user_data;
 
     if (error < 0)
@@ -525,29 +551,6 @@ static bool bit_can(enum can_bit_mode mode) {
     }
     
     switch (mode) {
-        case CAN_BIT_MODE_BASIC: 
-            bool ok = true;
-            enum can_state can0_state = get_can_state(role_devs->dev_can0);
-            enum can_state can1_state = get_can_state(role_devs->dev_can1);
-            // test should see if its error-active
-            if (can0_state != CAN_STATE_ERROR_ACTIVE) {
-                LOG_ERR("CAN0 invalid state: %s", can_state_tostr(can0_state));
-                role_devs->dev_can0_stat = DEVSTAT_ERR;
-                ok = false;
-            }
-
-            if (can1_state != CAN_STATE_ERROR_ACTIVE) {
-                LOG_ERR("CAN1 invalid state: %s", can_state_tostr(can1_state));
-                role_devs->dev_can1_stat = DEVSTAT_ERR;
-                ok = false;
-            }
-
-            if (ok) {
-                LOG_INF("CAN0\t\tOK");
-                LOG_INF("CAN1\t\tOK");
-            }
-
-            return ok;
         case CAN_BIT_MODE_CONNECTED: 
             bit_can_reset_state();
 
@@ -677,14 +680,6 @@ static bool bit_can(enum can_bit_mode mode) {
     return false;
 }
 
-static int shell_bit_can_basic(const struct shell *shell, size_t argc, char **argv) {
-    (void)shell;
-    (void)argc;
-    (void)argv;
-
-    return bit_can(CAN_BIT_MODE_BASIC) ? 0 : -1;
-}
-
 static int shell_bit_can_connected(const struct shell *shell, size_t argc, char **argv) {
     (void)shell;
     (void)argc;
@@ -709,7 +704,22 @@ static int shell_bit_can_talker(const struct shell *shell, size_t argc, char **a
     return bit_can(CAN_BIT_MODE_TALKER) ? 0 : -1;
 }
 
-#endif // CAN enabled and both can modules installed
+#endif // CAN0 AND CAN1 enabled
+
+static int shell_bit_can_basic(const struct shell *shell, size_t argc, char **argv) {
+    (void)shell;
+    if (argc != 2)
+        return -EINVAL;
+
+    char* endptr;
+    int devno = (int)strtol(argv[1], &endptr, 10);
+    if (endptr == argv[1])
+        return -EINVAL;
+
+    return bit_can_basic(devno) ? 0 : -1;
+}
+
+#endif // CAN enabled and at least one can module is installed
 
 #endif // Device role TRC
 
@@ -796,9 +806,14 @@ bool bit_role_specific_basic() {
 
     ok &= bit_ledtach();
 
-#if defined(CONFIG_EN_DEV_CAN0) && defined(CONFIG_EN_DEV_CAN1)
-    ok &= bit_can(CAN_BIT_MODE_BASIC); 
-#endif // device defined CAN0 and CAN1
+#if defined(CONFIG_CAN)
+#if defined(CONFIG_EN_DEV_CAN0)
+    ok &= bit_can_basic(BIT_CAN_NODE_CAN0);
+#endif // CAN0 defined
+#if defined(CONFIG_EN_DEV_CAN1)
+    ok &= bit_can_basic(BIT_CAN_NODE_CAN1);
+#endif // CAN1 defined
+#endif // device defined CAN0 or CAN1
 
 #endif
     
@@ -1004,11 +1019,13 @@ void stop_bit() {
 }
 
 // TODO: make it so that sub options are enabled-device aware. For now, just assume both CAN devs must be enabled
-#if defined(CONFIG_CAN) && defined(CONFIG_EN_DEV_CAN0) && defined(CONFIG_EN_DEV_CAN1)
+#if defined(CONFIG_CAN) && (defined(CONFIG_EN_DEV_CAN0) || defined(CONFIG_EN_DEV_CAN1))
 SHELL_STATIC_SUBCMD_SET_CREATE(sub_bit_can,
     SHELL_CMD(basic, NULL, "Run basic CAN BIT (check device state)", shell_bit_can_basic),
+#if defined(CONFIG_EN_DEV_CAN0) && defined(CONFIG_EN_DEV_CAN1)
     SHELL_CMD(connected, NULL, "Run connected CAN BIT (test CAN0 <-> CAN1 communication if connected)", shell_bit_can_connected),
     SHELL_CMD(talker, NULL, "Run CAN talker BIT (send frames on CAN0 and CAN1, check their state)", shell_bit_can_talker),
+#endif
     SHELL_SUBCMD_SET_END
 );
 #endif // CAN BUT Submenu
@@ -1020,7 +1037,7 @@ SHELL_STATIC_SUBCMD_SET_CREATE(sub_bit,
     SHELL_CMD(ufirebirdii, NULL, "Run UFirebird II BIT", shell_bit_ufirebirdii),
 #endif // UFirebirdII
 
-#if defined(CONFIG_CAN) && defined(CONFIG_EN_DEV_CAN0) && defined(CONFIG_EN_DEV_CAN1)
+#if defined(CONFIG_CAN) && (defined(CONFIG_EN_DEV_CAN0) || defined(CONFIG_EN_DEV_CAN1))
     // can bit submenu
     SHELL_CMD(can, &sub_bit_can, "Run CAN BIT on specific modes", NULL),
 #endif // CAN and can dev enabled
