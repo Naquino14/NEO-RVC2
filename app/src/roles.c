@@ -181,8 +181,8 @@ static role_devs_t m_role_devs_trc = {
     .dev_can1 = can1,
     .dev_can1_stat = DEVSTAT_NOT_RDY,
 #else
-    .dev_can0 = NULL,
-    .dev_can0_stat  = DEVSTAT_NOTINSTALLED,
+    .dev_can1 = NULL,
+    .dev_can1_stat  = DEVSTAT_NOTINSTALLED,
 #endif
 
 #if CONFIG_EN_DEV_I2S
