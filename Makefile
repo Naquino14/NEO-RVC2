@@ -14,8 +14,14 @@ BOARD_DEV := none
 endif
 
 BUILD_CONFIG := build/zephyr/.config
+ZEPHYR_TOOLCHAIN_VARIANT ?= zephyr # LAST NIGHT A CMAKE UPDATE BROKE THIS SHIT 
 
-LIB_CONFIGS := $(CWD)/lib/nrvc2_security/nrvc2_security.conf
+# TODO CHANGEME:
+# Idk how I want to do this quite yet. Selects configuration file for ledtach sys:
+LEDTACH_CONF := $(CWD)/app/ledtach.G4LE.sport.conf
+
+LIB_CONFIGS := $(CWD)/lib/nrvc2_security/nrvc2_security.conf \
+				$(LEDTACH_CONF)
 
 auto:
 	@if [ "$(BOARD_DEV)" = "/dev/ttyACM0" ]; then \
@@ -29,6 +35,7 @@ auto:
 fob:
 	west build -b heltec_wifi_lora32_v3/esp32s3/procpu -s app -p auto -- \
 		-DCONFIG_DEVICE_ROLE=1 \
+		-DZEPHYR_TOOLCHAIN_VARIANT=$(ZEPHYR_TOOLCHAIN_VARIANT) \
 		-DEXTRA_CONF_FILE="$(CWD)/app/boards/fob.conf$(foreach libconf,$(LIB_CONFIGS),;$(libconf))" \
 		-DBOARD_ROOT=$(CWD) \
 		-DDTC_OVERLAY_FILE=$(CWD)/app/boards/heltec_wifi_lora32_v3_procpu.overlay
@@ -36,6 +43,7 @@ fob:
 trc:
 	west build -b heltec_htit_tracker/esp32s3/procpu -s app -p auto -- \
 		-DCONFIG_DEVICE_ROLE=2 \
+		-DZEPHYR_TOOLCHAIN_VARIANT=$(ZEPHYR_TOOLCHAIN_VARIANT) \
 		-DEXTRA_CONF_FILE="$(CWD)/app/boards/trc.conf$(foreach libconf,$(LIB_CONFIGS),;$(libconf))" \
 		-DBOARD_ROOT=$(CWD) \
 		-DDTC_OVERLAY_FILE=$(CWD)/app/boards/heltec_htit_tracker_procpu.overlay 
@@ -81,4 +89,3 @@ show:
 	else \
 		echo "No build present."; \
 	fi
-

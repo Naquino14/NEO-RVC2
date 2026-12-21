@@ -1,0 +1,90 @@
+config LEDTACH_MAXBRIGHT
+    int "Maximum brightness 0-255"
+    default 96
+    help
+        Sets the maximum LED Tach Strip brightness
+config LEDTACH_MAXRPM
+    int "Absolute maximum RPM"
+    help
+        Sets the absolute maximum RPM for strip color calculations, NOT REDLINE
+config LEDTACH_REDLINE
+    int "Where the redline starts"
+    help
+        Sets where the redline starts. The range goes from this value to LEDTACH_MAXRPM.
+config LEDTACH_NGEARS
+    int "How many gears the vehicle has"
+    default 6
+    help
+        Configures the number of gears the vehicle has. If set to 0 then idk. If set to 1 then define only 1 OSP in CONFIG_LEDTACH_OSP.
+
+if LEDTACH_NGEARS=1
+config LEDTACH_OSP
+    int "Optimal Shift Point"
+    help
+        Configures the optimal shift point (blinks rev gauge on pass).
+endif
+
+# AS OF 12/21, NGEARS>=1 is NYI, requires gear number signal from car. 
+
+if LEDTACH_NGEARS>=2
+config LEDTACH_G2_OSP
+    int "Gear 2 Optimal Shift Point"
+    help
+        Configures the optimal shift point (blinks rev gauge on pass) for 2nd gear.
+endif
+
+if LEDTACH_NGEARS>=3
+config LEDTACH_G3_OSP
+    int "Gear 3 Optimal Shift Point"
+    help
+        Configures the optimal shift point (blinks rev gauge on pass) for 3rd gear.
+endif
+
+if LEDTACH_NGEARS>=4
+config LEDTACH_G4_OSP
+    int "Gear 4 Optimal Shift Point"
+    help
+        Configures the optimal shift point (blinks rev gauge on pass) for 4th gear.
+endif
+
+if LEDTACH_NGEARS>=5
+config LEDTACH_G5_OSP
+    int "Gear 5 Optimal Shift Point"
+    help
+        Configures the optimal shift point (blinks rev gauge on pass) for 5th gear.
+endif
+
+if LEDTACH_NGEARS>=6
+config LEDTACH_G6_OSP
+    int "Gear 6 Optimal Shift Point"
+    help
+        Configures the optimal shift point (blinks rev gauge on pass) for 6th gear.
+endif
+
+if LEDTACH_NGEARS>=7
+config LEDTACH_G7_OSP
+    int "Gear 7 Optimal Shift Point"
+    help
+        Configures the optimal shift point (blinks rev gauge on pass) for 7th gear.
+endif
+
+if LEDTACH_NGEARS>=8
+config LEDTACH_G8_OSP
+    int "Gear 8 Optimal Shift Point"
+    help
+        Configures the optimal shift point (blinks rev gauge on pass) for 8th gear.
+endif
+
+if LEDTACH_NGEARS>=9
+config LEDTACH_G9_OSP
+    int "Gear 9 Optimal Shift Point"
+    help
+        Configures the optimal shift point (blinks rev gauge on pass) for 9th gear.
+endif
+
+if LEDTACH_NGEARS>=10
+config LEDTACH_G10_OSP
+    int "Gear 10 Optimal Shift Point"
+    help
+        Configures the optimal shift point (blinks rev gauge on pass) for 10th gear.
+endif
