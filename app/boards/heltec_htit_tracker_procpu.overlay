@@ -94,11 +94,20 @@
             <&gpio0 26 GPIO_ACTIVE_LOW>,    // CAN module 1
             <&gpio0 15 GPIO_ACTIVE_LOW>;    // SD card
 
+    // can_over_spi0: can@1 {
+    //     compatible = "microchip,mcp2515";
+    //     reg = <1>;
+    //     status = "okay";
+    //     osc-freq = <DT_FREQ_M(16)>;
+    //     int-gpios = <&gpio0 16 GPIO_ACTIVE_LOW>;
+    //     spi-max-frequency = <DT_FREQ_M(10)>;
+    // };
+
     can_over_spi0: can@1 {
-        compatible = "microchip,mcp2515";
+        compatible = "microchip,mcp251xfd";
         reg = <1>;
         status = "okay";
-        osc-freq = <DT_FREQ_M(16)>;
+        osc-freq = <DT_FREQ_M(20)>;
         int-gpios = <&gpio0 16 GPIO_ACTIVE_LOW>;
         spi-max-frequency = <DT_FREQ_M(10)>;
     };
