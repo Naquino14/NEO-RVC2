@@ -382,10 +382,85 @@ static int shell_can_sniffer(const struct shell* shell, size_t argc, char** argv
     return 0;
 }
 
+static int shell_can_rpm(const struct shell* shell, size_t argc, char** argv) {
+    ARG_UNUSED(shell);
+    ARG_UNUSED(argc);
+    ARG_UNUSED(argv);
+    // install filter, reuse sniff queue
+    const struct can_filter any_std = { .id = 0, .mask = 0, .flags = 0 };
+    const struct can_filter any_ext = { .id = 0, .mask = 0, .flags = CAN_FILTER_IDE };
+
+    int ret = can_add_rx_filter_msgq(role_devs->dev_can0, &sniff_q, &any_std);
+    if (ret < 0) {
+        LOG_ERR("filter any_std install failed: %d", ret);
+        return ret;
+    }
+
+    int filter_id = can_add_rx_filter_msgq(role_devs->dev_can0, &sniff_q, &any_ext);
+    if (filter_id < 0) {
+        LOG_ERR("filter any_ext install failed: %d", ret);
+        return filter_id;
+    }
+
+    k_msgq_purge(&sniff_q);
+
+    struct can_frame frame = {
+        .id = 0x7DF,
+        .dlc = 8,
+        .flags = 0,
+        .data = { 0x2, 0x1, 0xC, 0x0, 0x0, 0x0, 0x0, 0x0 }
+    };
+
+    LOG_INF("Sending frame: .id = 0x%03x", frame.id);
+
+    ret = can_send(role_devs->dev_can0, &frame, K_SECONDS(5), NULL, NULL);
+    if (ret == -EAGAIN) {
+        LOG_ERR("CAN Send timed out after 5 seconds");
+        can_remove_rx_filter(role_devs->dev_can0, filter_id);
+        return ret;
+    } else if (ret < 0) {
+        LOG_ERR("CAN Send failed: %d", ret);
+        can_remove_rx_filter(role_devs->dev_can0, filter_id);
+        return ret;
+    }
+    LOG_INF("RPM Request sent?");
+
+    struct can_frame resp;
+
+    ret = k_msgq_get(&sniff_q, (void*)&resp, K_SECONDS(5));
+    if (ret == -EAGAIN)  {
+        LOG_ERR("CAN receive timed out after 5 seconds");
+        can_remove_rx_filter(role_devs->dev_can0, filter_id);
+        return ret;
+    } else if (ret < 0) {
+        LOG_ERR("CAN receive failed: %d", ret);
+        can_remove_rx_filter(role_devs->dev_can0, filter_id);
+        return ret;
+    }
+
+    if (resp.dlc >= 5 
+            && !(resp.flags & CAN_FRAME_RTR)
+            && resp.id >= 0x7E8
+            && resp.id <= 0x7EF
+            && resp.data[1] == 0x41
+            && resp.data[2] == 0x0C) {
+        uint16_t raw = ((uint16_t)resp.data[3] << 8) | resp.data[4];
+        uint32_t rpm = raw / 4;
+        LOG_INF("RPM: %u", rpm);
+    } else {
+        LOG_WRN("Got a frame but nit RPM frame: id 0x%x", resp.id);
+    }
+
+    can_remove_rx_filter(role_devs->dev_can0, filter_id);
+
+    return 0;
+}
+
 SHELL_STATIC_SUBCMD_SET_CREATE(sub_nrvc2_can,
 // #if defined(CONFIG_DEVICE_ROLE) && (CONFIG_DEVICE_ROLE == DEF_ROLE_TRC) && defined(CONFIG_EN_DEV_CAN0)
     SHELL_CMD(sniffer, NULL, "Enable CAN reverse engineering/sniffer mode", shell_can_sniffer),
 // #endif
+    SHELL_CMD(rpm, NULL, "get RPM", shell_can_rpm),
     SHELL_SUBCMD_SET_END
 );
 
