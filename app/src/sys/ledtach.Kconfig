@@ -3,14 +3,41 @@ config LEDTACH_MAXBRIGHT
     default 96
     help
         Sets the maximum LED Tach Strip brightness
+
+config LEDTACH_COLOR_LOW_RPM
+    string "Low revs tach color"
+    default "84, 215, 255"
+    help
+        "Low third RPM tach color. Uses the format 'rrr, ggg, bbb' in hex '0xNN' or decimal, from 0-255."
+
+config LEDTACH_COLOR_MED_RPM
+    string "Medium revs tach color"
+    default "245, 145, 5"
+    help
+        "Middle third RPM tach color. Uses the format 'rrr, ggg, bbb' in hex '0xNN' or decimal, from 0-255."
+
+config LEDTACH_COLOR_HIGH_RPM
+    string "High revs tach color"
+    default "255, 7, 14"
+    help
+        "High third RPM tach color. Uses the format 'rrr, ggg, bbb' in hex '0xNN' or decimal, from 0-255." 
+
+config LEDTACH_COLOR_FLASH
+    string "Flash (OSP or redline) tach color"
+    default "233, 194, 255"
+    help
+        "Flashing (OSP or redline) tach color. Uses the format 'rrr, ggg, bbb' in hex '0xNN' or decimal, from 0-255."
+
 config LEDTACH_MAXRPM
     int "Absolute maximum RPM"
     help
         Sets the absolute maximum RPM for strip color calculations, NOT REDLINE
+
 config LEDTACH_REDLINE
     int "Where the redline starts"
     help
         Sets where the redline starts. The range goes from this value to LEDTACH_MAXRPM.
+
 config LEDTACH_NGEARS
     int "How many gears the vehicle has"
     default 6

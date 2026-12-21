@@ -8,14 +8,39 @@
 
 LOG_MODULE_REGISTER(ledtach);
 
-const size_t chainlen = DT_PROP(DT_ALIAS(ledtach), chain_length);
+static const size_t chainlen = DT_PROP(DT_ALIAS(ledtach), chain_length);
 static struct led_rgb pixels[DT_PROP(DT_ALIAS(ledtach), chain_length)];
+
+static ledtach_conf_t conf;
 
 static bool rdy = false;
 bool ledtach_rdy() {
     return rdy;
 }
 
+int ledtach_conf(const char* file) {
+    if (file == NULL) {
+        // use Kconfig options
+        conf.maxbright = CONFIG_LEDTACH_MAXBRIGHT;
+        conf.max_rpm = CONFIG_LEDTACH_MAXRPM;
+        conf.ngears = CONFIG_LEDTACH_NGEARS;
+        
+        if (sscanf(CONFIG_LEDTACH_COLOR_LOW_RPM,  "%hhu, %hhu, %hhu", &conf.colors[0].r, &conf.colors[0].g, &conf.colors[0].b) < 3)
+            return -EINVAL;
+        
+        if (sscanf(CONFIG_LEDTACH_COLOR_MED_RPM,  "%hhu, %hhu, %hhu", &conf.colors[1].r, &conf.colors[1].g, &conf.colors[1].b) < 3)
+            return -EINVAL;
+        
+        if (sscanf(CONFIG_LEDTACH_COLOR_HIGH_RPM, "%hhu, %hhu, %hhu", &conf.colors[2].r, &conf.colors[2].g, &conf.colors[2].b) < 3)
+            return -EINVAL;
+
+        if (sscanf(CONFIG_LEDTACH_COLOR_FLASH,    "%hhu, %hhu, %hhu", &conf.colors[3].r, &conf.colors[3].g, &conf.colors[3].b) < 3)
+            return -EINVAL;
+    } else
+        return -EIO; // NYI. pretend SD card isnt working...
+
+    return 0;
+}
 
 int ledtach_init() {
     memset(pixels, 0x0, sizeof(pixels));

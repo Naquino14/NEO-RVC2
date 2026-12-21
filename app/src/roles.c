@@ -468,7 +468,15 @@ static bool init_trc_ledtach() {
         return false;
     }
 
-    int ret = ledtach_init();
+    /// @TODO uhh changeme when this is fully fleshed out
+    int ret = ledtach_conf(NULL);
+    if (ret < 0) {
+        LOG_ERR("Failed to configure LEDTACH SYS: %d", ret);
+        role_devs->dev_ledtach_stat = DEVSTAT_NOT_RDY;
+        return false;
+    }
+
+    ret = ledtach_init();
     if (ret < 0) {
         LOG_ERR("Failed to init LEDTACH SYS: %d", ret);
         role_devs->dev_ledtach_stat = DEVSTAT_ERR;
