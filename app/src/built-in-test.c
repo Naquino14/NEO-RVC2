@@ -394,54 +394,16 @@ static bool bit_ledtach() {
 
     int ret;
 
-    const struct led_rgb colors[] = { RGB(84, 215, 255), RGB(245, 145, 5), RGB(255, 7, 14), RGB(233, 194, 255) };
-    for (int i = 0; i < role_devs->dev_ledtach_chainlen; i++) {
-        struct led_rgb color = colors[(3 * i) / role_devs->dev_ledtach_chainlen];
+    // init success in roles.c usually means soft side ok. no good way to check if its plugged in or anything. 
 
-        for (int j = 0; j < i; j++) {
-            ret = ledtach_pix_set(j, color);
-            if (ret < 0) {
-                LOG_ERR("Error setting LEDTACH pixel: %d", ret);
-                role_devs->dev_ledtach_stat = DEVSTAT_ERR;
-                return false;
-            }
-        }
-
-        ret = ledtach_flush();
-        if (ret < 0) {
-            LOG_ERR("Could not flush LEDTACH buffer: %d", ret);
-            role_devs->dev_ledtach_stat = DEVSTAT_ERR;
-            return false;
-        }
-
-        k_msleep(37);
+    for (int i = 0; i < CONFIG_LEDTACH_REDLINE; i++) {
+        ledtach_set_rpm(i, K_NO_WAIT);
+        k_sleep(K_USEC(250));
     }
 
-    // tests done, stunt on it
-    for (int m = 0; m < 3; m++) {
-        for (int i = 0; i < role_devs->dev_ledtach_chainlen; i++)
-            ledtach_pix_set(i, colors[3]);
-        ledtach_flush();
-        k_msleep(50);
-
-        for (int i = 0; i < role_devs->dev_ledtach_chainlen; i++)
-            ledtach_pix_set(i, colors[2]);
-        ledtach_flush();
-        k_msleep(50);
-    }
-    
-    struct led_rgb black = RGB(0, 0, 0);
-    for (int i = role_devs->dev_ledtach_chainlen; i >= 0; i--) {
-        struct led_rgb color = colors[(3 * i) / role_devs->dev_ledtach_chainlen];
-
-        for (int j = i; j >= 0; j--)
-            ledtach_pix_set(j, color);
-
-        for (int j = i; j < role_devs->dev_ledtach_chainlen; j++)
-            ledtach_pix_set(i, black);
-
-        ledtach_flush();
-        k_msleep(37);
+    for (int i = CONFIG_LEDTACH_REDLINE; i >= 0; i--) {
+        ledtach_set_rpm(i, K_NO_WAIT);
+        k_sleep(K_USEC(250));
     }
     
     LOG_INF("LEDTACH\t\tOK");

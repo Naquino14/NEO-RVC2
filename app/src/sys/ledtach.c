@@ -3,19 +3,59 @@
 #include <zephyr/kernel.h>
 #include <zephyr/logging/log.h>
 #include <nrvc2_errno.h>
+#include <math.h>
 
 #include "../roles.h"
 
 LOG_MODULE_REGISTER(ledtach);
 
-static const size_t chainlen = DT_PROP(DT_ALIAS(ledtach), chain_length);
-static struct led_rgb pixels[DT_PROP(DT_ALIAS(ledtach), chain_length)];
+#define CHAINLEN (DT_PROP(DT_ALIAS(ledtach), chain_length))
+static const size_t chainlen = CHAINLEN;
 
+// buffer for DMA
+static struct led_rgb pixels[CHAINLEN];
+
+// Current config for LED tachometer. 
 static ledtach_conf_t conf;
 
-static bool rdy = false;
+// update thread
+#define UPDATE_STRIP_THREAD_STACK_SIZE 512
+#define UPDATE_STRIP_THREAD_PRIO 8
+static void update_strip_ep(void*, void*, void*);
+K_THREAD_STACK_DEFINE(update_strip_thread_sa, UPDATE_STRIP_THREAD_STACK_SIZE);
+static struct k_thread update_strip_thread_data;
+static k_tid_t update_strip_tid = NULL;
+
+static unsigned int tach;
+// use a mutex for once instead of a sem
+K_MUTEX_DEFINE(tach_lock);
+
+static unsigned int gear;
+K_MUTEX_DEFINE(gear_lock);
+
+static unsigned int rpm_osp_to_pix_idx(float x, float o) {
+    float frac = ((float)CHAINLEN) / o;
+    return ((unsigned int)(x * frac));
+}
+
+static unsigned int rpm_osp_to_color_third(float x, float o) {
+    return ((unsigned int)(3.0f * x / (o + 1.0f)));
+}
+
+static void rpm_osp_dim(struct led_rgb* c, float x, float o) {
+    float mod = fmod(x, o / ((float)CHAINLEN));
+    float frac = 255 * ((float)CHAINLEN) / o;
+    float dim = mod * frac;
+    c->b = ((uint8_t)(((float)c->b) * dim / 255));
+    c->g = ((uint8_t)(((float)c->g) * dim / 255));
+    c->r = ((uint8_t)(((float)c->r) * dim / 255));
+}
+
+#define ABS(x) ({ __typeof__(x) _x = (x); _x < 0 ? -_x : _x; })
+
+static atomic_t rdy = ATOMIC_INIT(false);
 bool ledtach_rdy() {
-    return rdy;
+    return (bool)atomic_get(&rdy);
 }
 
 int ledtach_conf(const char* file) {
@@ -24,6 +64,8 @@ int ledtach_conf(const char* file) {
         conf.maxbright = CONFIG_LEDTACH_MAXBRIGHT;
         conf.max_rpm = CONFIG_LEDTACH_MAXRPM;
         conf.ngears = CONFIG_LEDTACH_NGEARS;
+
+        conf.osp[0] = CONFIG_LEDTACH_OSP;
         
         if (sscanf(CONFIG_LEDTACH_COLOR_LOW_RPM,  "%hhu, %hhu, %hhu", &conf.colors[0].r, &conf.colors[0].g, &conf.colors[0].b) < 3)
             return -EINVAL;
@@ -43,6 +85,11 @@ int ledtach_conf(const char* file) {
 }
 
 int ledtach_init() {
+    atomic_set(&rdy, false);
+    
+    if (update_strip_tid != NULL)
+        k_thread_join(&update_strip_thread_data, K_FOREVER);
+
     memset(pixels, 0x0, sizeof(pixels));
     int ret = led_strip_update_rgb(role_devs->dev_ledtach, pixels, role_devs->dev_ledtach_chainlen);
     if (ret < 0) {
@@ -51,11 +98,18 @@ int ledtach_init() {
         return ret;
     }
 
-    rdy = true;
+    gear = 1; // force set, dont lock
+
+    update_strip_tid = k_thread_create(&update_strip_thread_data, 
+        update_strip_thread_sa, K_THREAD_STACK_SIZEOF(update_strip_thread_sa),
+        update_strip_ep, NULL, NULL, NULL,
+        UPDATE_STRIP_THREAD_PRIO, 0, K_NO_WAIT);
+
+    atomic_set(&rdy, true);
     return 0;
 }
 
-int ledtach_pix_set(size_t idx, struct led_rgb newcolor) {
+int ledtach_pix_set(unsigned int idx, struct led_rgb newcolor) {
     if (!rdy)
         return -ENOINIT;
 
@@ -76,16 +130,122 @@ int ledtach_pix_set(size_t idx, struct led_rgb newcolor) {
 }
 
 int ledtach_flush() {
-    if (!rdy)
+    if (!atomic_get(&rdy))
         return -ENOINIT;
     
     if (role_devs->dev_ledtach_stat != DEVSTAT_RDY)
         return -EDEVNOTRDY;
-
     
     int ret = led_strip_update_rgb(role_devs->dev_ledtach, pixels, chainlen);
     if (ret < 0)
         return ret;
 
     return 0;
+}
+
+int ledtach_set_rpm(unsigned int rpm, k_timeout_t timeout) {
+    if (!atomic_get(&rdy))
+        return -ENOINIT;
+
+    if (role_devs->dev_ledtach_stat != DEVSTAT_RDY)
+        return -EDEVNOTRDY;
+
+    int ret = k_mutex_lock(&tach_lock, timeout);
+    if (ret < 0)
+        return ret;
+    
+    tach = rpm;
+
+    k_mutex_unlock(&tach_lock);
+    
+    return 0; 
+}
+
+int ledtach_set_gear(unsigned int newgear, k_timeout_t timeout) {
+    if (!atomic_get(&rdy))
+        return -ENOINIT;
+
+    if (role_devs->dev_ledtach_stat != DEVSTAT_RDY)
+        return -EDEVNOTRDY;
+
+    if (newgear > conf.ngears)
+        return -EINVAL;
+
+    int ret = k_mutex_lock(&gear_lock, timeout);
+    if (ret < 0)
+        return ret;
+    
+    gear = newgear;
+
+    k_mutex_unlock(&gear_lock);
+    
+    return 0; 
+}
+
+#define REFRESH_PERIOD_MS 8 // 125 Hz
+#define FLASH_PERIOD_MS 64
+
+static void update_strip_ep(void*, void*, void*) {
+    while (atomic_get(&rdy)) {
+        // copy current rpm
+        int ret = k_mutex_lock(&tach_lock, K_NO_WAIT);
+        if (ret < 0) {
+            k_msleep(REFRESH_PERIOD_MS); 
+            continue;
+        }
+
+        unsigned int cur_rpm = tach;
+
+        k_mutex_unlock(&tach_lock);
+
+        // get current gear
+        ret = k_mutex_lock(&gear_lock, K_NO_WAIT);
+        if (ret < 0) {
+            k_msleep(REFRESH_PERIOD_MS);
+            continue;
+        }
+
+        unsigned int cur_gear = conf.ngears == 1 ? 1 : gear;
+
+        k_mutex_unlock(&gear_lock);
+
+        // get current optimal shift point based on gear
+        unsigned int cur_osp = conf.osp[cur_gear - 1];
+
+        // clamp rpm value 
+        cur_rpm = cur_rpm > cur_osp ? cur_osp : cur_rpm;
+        
+        // get current pixel index
+        unsigned int cur_pix = rpm_osp_to_pix_idx((float)cur_rpm, (float)cur_osp);
+        // clamp
+        cur_pix = cur_pix > (CHAINLEN - 1) ? (CHAINLEN - 1) : cur_pix;
+
+        // get current color index
+        unsigned int cur_col = rpm_osp_to_color_third((float)cur_rpm, (float)cur_osp);
+
+        // set each pixel on the strip
+        for (unsigned int i = 0; i < CHAINLEN; i++) {
+            if (cur_osp <= cur_rpm && (k_uptime_get() / FLASH_PERIOD_MS) & 1)
+                ledtach_pix_set(i, conf.colors[(sizeof(conf.colors) / sizeof(struct led_rgb)) - 1]);
+            else {
+                if (i < cur_pix) // less than current pixel
+                    ledtach_pix_set(i, conf.colors[cur_col]); // set color to current color
+                else if (i == cur_pix) { // current pixel
+                    // set color to current color and dim
+                    ledtach_pix_set(i, conf.colors[cur_col]);
+                    rpm_osp_dim(&pixels[i], (float)cur_rpm, (float)cur_osp);
+                } else  // greater than current pixel
+                    ledtach_pix_set(i, (struct led_rgb)RGB(0, 0, 0)); // turn off
+            }
+        }
+
+        ret = ledtach_flush();
+        if (ret < 0) {
+            LOG_ERR("Error flushing tach LED strip DMA: %d. Deinitializing...", ret);
+            atomic_set(&rdy, false);
+            continue;
+        }
+        
+        k_msleep(REFRESH_PERIOD_MS); // 125 hz
+    }
 }
