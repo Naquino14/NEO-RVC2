@@ -75,7 +75,7 @@ endmenu
 
 if EN_DEV_LEDTACH=y
 menu "LED Tachometer"
-rsource "src/sys/ledtach.Kconfig"
+rsource "src/sys/kconfig/ledtach.Kconfig"
 endmenu
 endif
 
