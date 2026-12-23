@@ -400,6 +400,15 @@ static bool bit_ledtach() {
         return false;
     }
 
+    ret = ledtach_set_rpm(0, K_NO_WAIT);
+    if (ret < 0) {
+        LOG_ERR("First call to ledtach_set_rpm failed: %d", ret);
+        // dont disable
+        return false;
+    }
+
+    // go ham after the first check
+
     for (int i = 0; i < CONFIG_LEDTACH_REDLINE; i++) {
         ledtach_set_rpm(i, K_NO_WAIT);
         k_sleep(K_USEC(250));
