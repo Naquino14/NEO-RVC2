@@ -15,12 +15,14 @@
  * for the LED Tachometer system. 
  */
 typedef struct {
-    unsigned int maxbright;     // Max Brightness of LED strip
-    unsigned int ngears;        // Number of gears in transmission
-    unsigned int max_rpm;       // Absolute maximum engine RPM
-    unsigned int redline_rpm;   // Where redline starts
-    struct led_rgb colors[4];   // The color pallette, 0 is low, 1 is medium, 2 is high, and 3 is flash
-    unsigned int osp[10];       // The array of Optimal Shift Points for the transmission. 
+    unsigned int maxbright;         // Max Brightness of LED strip
+    unsigned int ngears;            // Number of gears in transmission
+    unsigned int max_rpm;           // Absolute maximum engine RPM
+    unsigned int redline_rpm;       // Where redline starts
+    struct led_rgb colors[4];       // The color pallette, 0 is low, 1 is medium, 2 is high, and 3 is flash
+    unsigned int osp[10];           // The array of Optimal Shift Points for the transmission.
+    unsigned int refresh_period_ms; // The minimum refresh period of the LED strip
+    unsigned int flash_period_ms;   // The minimum flash period when RPM goes past OSP. 
 } ledtach_conf_t;
 
 /**

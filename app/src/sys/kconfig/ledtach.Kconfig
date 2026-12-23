@@ -28,6 +28,18 @@ config LEDTACH_COLOR_FLASH
     help
         "Flashing (OSP or redline) tach color. Uses the format 'rrr, ggg, bbb' in hex '0xNN' or decimal, from 0-255."
 
+config LEDTACH_FLASH_PERIOD
+    int "Flash period past OSP"
+    default 64
+    help
+        "The minimum flash period in milliseconds to flash the CONFIG_LEDTACH_COLOR_FLASH color when revs climb past the current OSP. Default is 64 ms (15.625 Hz)."
+
+config LEDTACH_REFRESH_PERIOD
+    int "LED strip refresh rate"
+    default 8
+    help
+        "The minimum refresh period of the LED strip in milliseconds. Default is 8 ms (125 Hz)."
+
 config LEDTACH_MAXRPM
     int "Absolute maximum RPM"
     help
@@ -50,8 +62,6 @@ config LEDTACH_OSP
     help
         Configures the optimal shift point (blinks rev gauge on pass).
 endif
-
-# AS OF 12/21, NGEARS>=1 is NYI, requires gear number signal from car. 
 
 if LEDTACH_NGEARS>=2
 config LEDTACH_G2_OSP

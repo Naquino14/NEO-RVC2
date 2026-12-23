@@ -392,9 +392,13 @@ static bool bit_ledtach() {
         return true;
     }
 
-    int ret;
-
     // init success in roles.c usually means soft side ok. no good way to check if its plugged in or anything. 
+    int ret = ledtach_set_gear(1, K_NO_WAIT);
+    if (ret < 0) {
+        LOG_ERR("Failed to set ledtach gear number: %d", ret);
+        // dont disable device or system on purpose. this is not as serious
+        return false;
+    }
 
     for (int i = 0; i < CONFIG_LEDTACH_REDLINE; i++) {
         ledtach_set_rpm(i, K_NO_WAIT);
@@ -404,6 +408,16 @@ static bool bit_ledtach() {
     for (int i = CONFIG_LEDTACH_REDLINE; i >= 0; i--) {
         ledtach_set_rpm(i, K_NO_WAIT);
         k_sleep(K_USEC(250));
+    }
+
+    // init success in roles.c usually means soft side ok. no good way to check if its plugged in or anything. 
+    ret = ledtach_set_gear(0, K_NO_WAIT);
+    if (ret < 0) {
+        LOG_ERR("Failed to clear ledtach gear number: %d", ret);
+        // now disable
+        // TODO: add deinit func to ledtach
+        role_devs->dev_ledtach_stat = DEVSTAT_NOT_RDY;
+        return false;
     }
     
     LOG_INF("LEDTACH\t\tOK");

@@ -66,6 +66,9 @@ int ledtach_conf(const char* file) {
         conf.ngears = CONFIG_LEDTACH_NGEARS;
 
         conf.osp[0] = CONFIG_LEDTACH_OSP;
+
+        conf.refresh_period_ms = CONFIG_LEDTACH_REFRESH_PERIOD;
+        conf.flash_period_ms = CONFIG_LEDTACH_FLASH_PERIOD;
         
         if (sscanf(CONFIG_LEDTACH_COLOR_LOW_RPM,  "%hhu, %hhu, %hhu", &conf.colors[0].r, &conf.colors[0].g, &conf.colors[0].b) < 3)
             return -EINVAL;
@@ -98,7 +101,8 @@ int ledtach_init() {
         return ret;
     }
 
-    gear = 1; // force set, dont lock
+    gear = 0; // force set, dont lock. 
+    // This means reconfiguration should be disabled when the car is in forward gear. gear = 0 means park, neutral, or reverse. 
 
     update_strip_tid = k_thread_create(&update_strip_thread_data, 
         update_strip_thread_sa, K_THREAD_STACK_SIZEOF(update_strip_thread_sa),
@@ -182,15 +186,12 @@ int ledtach_set_gear(unsigned int newgear, k_timeout_t timeout) {
     return 0; 
 }
 
-#define REFRESH_PERIOD_MS 8 // 125 Hz
-#define FLASH_PERIOD_MS 64
-
 static void update_strip_ep(void*, void*, void*) {
     while (atomic_get(&rdy)) {
         // copy current rpm
         int ret = k_mutex_lock(&tach_lock, K_NO_WAIT);
         if (ret < 0) {
-            k_msleep(REFRESH_PERIOD_MS); 
+            k_msleep(conf.refresh_period_ms); 
             continue;
         }
 
@@ -201,13 +202,29 @@ static void update_strip_ep(void*, void*, void*) {
         // get current gear
         ret = k_mutex_lock(&gear_lock, K_NO_WAIT);
         if (ret < 0) {
-            k_msleep(REFRESH_PERIOD_MS);
+            k_msleep(conf.refresh_period_ms);
             continue;
         }
 
-        unsigned int cur_gear = conf.ngears == 1 ? 1 : gear;
+        unsigned int cur_gear = gear;
 
         k_mutex_unlock(&gear_lock);
+
+        if (gear == 0) {
+            // car is in park, reverse, or neutral. clear strip
+            for (unsigned int i = 0; i < CHAINLEN; i++)
+                ledtach_pix_set(i, (struct led_rgb)RGB(0, 0, 0));
+
+            ret = ledtach_flush();
+            if (ret < 0) {
+                LOG_ERR("Error flushing tach LED strip DMA: %d. Deinitializing...", ret);
+                atomic_set(&rdy, false);
+                continue;
+            }
+            
+            k_msleep(conf.refresh_period_ms);
+            continue;
+        }
 
         // get current optimal shift point based on gear
         unsigned int cur_osp = conf.osp[cur_gear - 1];
@@ -225,7 +242,7 @@ static void update_strip_ep(void*, void*, void*) {
 
         // set each pixel on the strip
         for (unsigned int i = 0; i < CHAINLEN; i++) {
-            if (cur_osp <= cur_rpm && (k_uptime_get() / FLASH_PERIOD_MS) & 1)
+            if (cur_osp <= cur_rpm && (k_uptime_get() / conf.flash_period_ms) & 1)
                 ledtach_pix_set(i, conf.colors[(sizeof(conf.colors) / sizeof(struct led_rgb)) - 1]);
             else {
                 if (i < cur_pix) // less than current pixel
@@ -246,6 +263,6 @@ static void update_strip_ep(void*, void*, void*) {
             continue;
         }
         
-        k_msleep(REFRESH_PERIOD_MS); // 125 hz
+        k_msleep(conf.refresh_period_ms); 
     }
 }
