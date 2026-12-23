@@ -58,9 +58,9 @@ config LEDTACH_NGEARS
 
 if LEDTACH_NGEARS=1
 config LEDTACH_OSP
-    int "Optimal Shift Point"
+    int "(Gear 1) Optimal Shift Point"
     help
-        Configures the optimal shift point (blinks rev gauge on pass).
+        Configures the optimal shift point (blinks rev gauge on pass) for 1st gear or all gears.
 endif
 
 if LEDTACH_NGEARS>=2

@@ -81,6 +81,42 @@ int ledtach_conf(const char* file) {
 
         if (sscanf(CONFIG_LEDTACH_COLOR_FLASH,    "%hhu, %hhu, %hhu", &conf.colors[3].r, &conf.colors[3].g, &conf.colors[3].b) < 3)
             return -EINVAL;
+
+        #if defined(LEDTACH_G2_OSP)
+        conf.osp[1] = CONFIG_LEDTACH_G2OSP;
+        #endif
+
+        #if defined(LEDTACH_G3_OSP)
+        conf.osp[2] = CONFIG_LEDTACH_G3OSP;
+        #endif
+
+        #if defined(LEDTACH_G4_OSP)
+        conf.osp[3] = CONFIG_LEDTACH_G4OSP;
+        #endif
+
+        #if defined(LEDTACH_G5_OSP)
+        conf.osp[4] = CONFIG_LEDTACH_G5OSP;
+        #endif
+
+        #if defined(LEDTACH_G6_OSP)
+        conf.osp[5] = CONFIG_LEDTACH_G6OSP;
+        #endif
+
+        #if defined(LEDTACH_G7_OSP)
+        conf.osp[6] = CONFIG_LEDTACH_G7OSP;
+        #endif
+
+        #if defined(LEDTACH_G8_OSP)
+        conf.osp[7] = CONFIG_LEDTACH_G8OSP;
+        #endif
+
+        #if defined(LEDTACH_G9_OSP)
+        conf.osp[8] = CONFIG_LEDTACH_G9OSP;
+        #endif
+
+        #if defined(LEDTACH_G10_OSP)
+        conf.osp[9] = CONFIG_LEDTACH_G10OSP;
+        #endif
     } else
         return -EIO; // NYI. pretend SD card isnt working...
 
