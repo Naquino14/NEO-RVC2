@@ -31,12 +31,14 @@ config LEDTACH_COLOR_FLASH
 config LEDTACH_FLASH_PERIOD
     int "Flash period past OSP"
     default 64
+    range 1 10000
     help
         The minimum flash period in milliseconds to flash the CONFIG_LEDTACH_COLOR_FLASH color when revs climb past the current OSP. Default is 64 ms (15.625 Hz).
 
 config LEDTACH_REFRESH_PERIOD
     int "LED strip refresh rate"
     default 8
+    range 1 1000
     help
         The minimum refresh period of the LED strip in milliseconds. Default is 8 ms (125 Hz).
 
