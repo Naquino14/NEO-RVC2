@@ -23,6 +23,7 @@
 #include "sys/audio.h"
 #include "sys/nrvc2_can.h"
 #include "sys/comms.h"
+#include "sys/ledtach.h"
 
 LOG_MODULE_REGISTER(bit, LOG_LEVEL_DBG);
 
@@ -385,6 +386,65 @@ static int shell_bit_ufirebirdii(const struct shell *shell, size_t argc, char **
     return bit_ufirebirdii() ? 0 : -1;
 }
 
+#if defined(CONFIG_LED_STRIP) && defined(CONFIG_EN_DEV_LEDTACH)
+
+static bool bit_ledtach() {
+    if (role_devs->dev_ledtach_stat != DEVSTAT_RDY) {
+        LOG_WRN("LEDTACH\t\tSKIP");
+        return true;
+    }
+
+    // init success in roles.c usually means soft side ok. no good way to check if its plugged in or anything. 
+    int ret = ledtach_set_gear(1, K_NO_WAIT);
+    if (ret < 0) {
+        LOG_ERR("Failed to set ledtach gear number: %d", ret);
+        // dont disable device or system on purpose. this is not as serious
+        return false;
+    }
+
+    ret = ledtach_set_rpm(0, K_NO_WAIT);
+    if (ret < 0) {
+        LOG_ERR("First call to ledtach_set_rpm failed: %d", ret);
+        // dont disable
+        return false;
+    }
+
+    // go ham after the first check
+
+    for (int i = 0; i < CONFIG_LEDTACH_REDLINE; i++) {
+        ledtach_set_rpm(i, K_NO_WAIT);
+        k_sleep(K_USEC(250));
+    }
+
+    for (int i = CONFIG_LEDTACH_REDLINE; i >= 0; i--) {
+        ledtach_set_rpm(i, K_NO_WAIT);
+        k_sleep(K_USEC(250));
+    }
+
+    // init success in roles.c usually means soft side ok. no good way to check if its plugged in or anything. 
+    ret = ledtach_set_gear(0, K_NO_WAIT);
+    if (ret < 0) {
+        LOG_ERR("Failed to clear ledtach gear number: %d", ret);
+        // now disable
+        // TODO: add deinit func to ledtach
+        role_devs->dev_ledtach_stat = DEVSTAT_NOT_RDY;
+        return false;
+    }
+    
+    LOG_INF("LEDTACH\t\tOK");
+    return true;
+}
+
+static int shell_bit_ledtach(const struct shell* shell, size_t argc, char** argv) {
+    ARG_UNUSED(shell);
+    ARG_UNUSED(argc);
+    ARG_UNUSED(argv);
+
+    return bit_ledtach() ? 0 : -1;
+}
+
+#endif // defined(CONFIG_LED_STRIP) && defined(CONFIG_EN_DEV_LEDTACH)
+
 #if defined(CONFIG_CAN) && defined(CONFIG_EN_DEV_CAN0) && defined(CONFIG_EN_DEV_CAN1)
 
 enum can_bit_mode {
@@ -703,6 +763,10 @@ bool bit_role_specific_basic() {
 
     ok &= bit_ufirebirdii();
 
+#if defined(CONFIG_LED_STRIP) && defined(CONFIG_EN_DEV_LEDTACH)
+    ok &= bit_ledtach();
+#endif
+
 #if defined(CONFIG_EN_DEV_CAN0) && defined(CONFIG_EN_DEV_CAN1)
     ok &= bit_can(CAN_BIT_MODE_CONNECTED); // TODO: Changeme
 #endif // device defined CAN0 and CAN1
@@ -937,6 +1001,10 @@ SHELL_STATIC_SUBCMD_SET_CREATE(sub_bit,
 #if defined(CONFIG_LORA) && defined(CONFIG_EN_DEV_LORA)
     SHELL_CMD(lora, NULL, "Run basic BIT (transmits low power small packet). Runs TX only by default. Use \"bit lora ping\" to test TX and RX.", shell_bit_lora),
 #endif // LORA BIT Submenu
+
+#if defined(CONFIG_LED_STRIP) && defined(CONFIG_EN_DEV_LEDTACH)
+    SHELL_CMD(ledtach, NULL, "Run LED Tachometer test.", shell_bit_ledtach),
+#endif // LEDTACH BIT Submenu
 
     SHELL_SUBCMD_SET_END
 );

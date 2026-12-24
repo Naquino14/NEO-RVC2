@@ -63,8 +63,21 @@ menu "Installed Devices"
             default y
             help
                 Enable if CAN transceiver 1 is installed
+
+        config EN_DEV_LEDTACH
+            bool "LED Tachometer Installed"
+            default y
+            help
+                Enable if LED strip Tachometer is installed
+
     endif
 endmenu 
+
+if EN_DEV_LEDTACH=y
+menu "LED Tachometer"
+rsource "src/sys/kconfig/ledtach.Kconfig"
+endmenu
+endif
 
 menu "Zephyr Kernel"
 source "Kconfig.zephyr"
