@@ -434,9 +434,9 @@ static bool bit_ledtach() {
 }
 
 static int shell_bit_ledtach(const struct shell* shell, size_t argc, char** argv) {
-    (void)shell;
-    (void)argc;
-    (void)argv;
+    ARG_UNUSED(shell);
+    ARG_UNUSED(argc);
+    ARG_UNUSED(argv);
 
     return bit_ledtach() ? 0 : -1;
 }
