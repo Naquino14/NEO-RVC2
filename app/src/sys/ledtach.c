@@ -251,7 +251,7 @@ static void update_strip_ep(void*, void*, void*) {
 
         k_mutex_unlock(&gear_lock);
 
-        if (gear == 0) {
+        if (cur_gear == 0) {
             // car is in park, reverse, or neutral. clear strip
             for (unsigned int i = 0; i < CHAINLEN; i++)
                 ledtach_pix_set(i, (struct led_rgb)RGB(0, 0, 0));
