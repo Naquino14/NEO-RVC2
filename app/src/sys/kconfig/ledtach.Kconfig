@@ -55,6 +55,7 @@ config LEDTACH_REDLINE
 config LEDTACH_NGEARS
     int "How many gears the vehicle has"
     default 6
+    range 1 10
     help
         Configures the number of gears the vehicle has. If set to 0 then idk. If set to 1 then define only 1 OSP in CONFIG_LEDTACH_OSP.
 
