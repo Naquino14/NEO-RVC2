@@ -14,9 +14,14 @@ BOARD_DEV := none
 endif
 
 BUILD_CONFIG := build/zephyr/.config
-ZEPHYR_TOOLCHAIN_VARIANT ?= zephyr # LAST NIGHT A CMAKE UPDATE BROKE THIS SHIT 
+ZEPHYR_TOOLCHAIN_VARIANT ?= zephyr # LAST NIGHT A CMAKE UPDATE BROKE THIS CRAP 
 
-LIB_CONFIGS := $(CWD)/lib/nrvc2_security/nrvc2_security.conf
+# TODO CHANGEME:
+# Idk how I want to do this quite yet. Selects configuration file for ledtach sys:
+LEDTACH_CONF := $(CWD)/app/ledtach.G4LE.sport.conf
+
+LIB_CONFIGS := $(CWD)/lib/nrvc2_security/nrvc2_security.conf \
+				$(LEDTACH_CONF)
 
 auto:
 	@if [ "$(BOARD_DEV)" = "/dev/ttyACM0" ]; then \

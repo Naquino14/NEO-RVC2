@@ -479,7 +479,15 @@ static bool init_trc_ledtach() {
         return false;
     }
 
-    int ret = ledtach_init();
+    /// @TODO uhh changeme when this is fully fleshed out
+    int ret = ledtach_conf(NULL);
+    if (ret < 0) {
+        LOG_ERR("Failed to configure LEDTACH SYS: %d", ret);
+        role_devs->dev_ledtach_stat = DEVSTAT_NOT_RDY;
+        return false;
+    }
+
+    ret = ledtach_init();
     if (ret < 0) {
         LOG_ERR("Failed to init LEDTACH SYS: %d", ret);
         role_devs->dev_ledtach_stat = DEVSTAT_ERR;
@@ -579,8 +587,10 @@ static int shell_role_status(const struct shell *shell, size_t argc, char **argv
     LOG_INF("--- Systems status ---");
     LOG_INF("SECURITY\t%s", nrvc2_security_rdy() ? "RDY" : "NOT RDY");
     LOG_INF("COMMS\t\t%s", comms_rdy() ? "RDY" : "NOT RDY");
+    
+#if defined(CONFIG_EN_DEV_LEDTACH)
     LOG_INF("LEDTACH\t\t%s", ledtach_rdy() ? "RDY" : "NOT RDY");
-
+#endif
     return 0;
 }
 

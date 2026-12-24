@@ -389,62 +389,49 @@ static int shell_bit_ufirebirdii(const struct shell *shell, size_t argc, char **
     return bit_ufirebirdii() ? 0 : -1;
 }
 
+#if defined(CONFIG_LED_STRIP) && defined(CONFIG_EN_DEV_LEDTACH)
+
 static bool bit_ledtach() {
     if (role_devs->dev_ledtach_stat != DEVSTAT_RDY) {
         LOG_WRN("LEDTACH\t\tSKIP");
         return true;
     }
 
-    int ret;
-
-    const struct led_rgb colors[] = { RGB(84, 215, 255), RGB(245, 145, 5), RGB(255, 7, 14), RGB(233, 194, 255) };
-    for (int i = 0; i < role_devs->dev_ledtach_chainlen; i++) {
-        struct led_rgb color = colors[(3 * i) / role_devs->dev_ledtach_chainlen];
-
-        for (int j = 0; j < i; j++) {
-            ret = ledtach_pix_set(j, color);
-            if (ret < 0) {
-                LOG_ERR("Error setting LEDTACH pixel: %d", ret);
-                role_devs->dev_ledtach_stat = DEVSTAT_ERR;
-                return false;
-            }
-        }
-
-        ret = ledtach_flush();
-        if (ret < 0) {
-            LOG_ERR("Could not flush LEDTACH buffer: %d", ret);
-            role_devs->dev_ledtach_stat = DEVSTAT_ERR;
-            return false;
-        }
-
-        k_msleep(37);
+    // init success in roles.c usually means soft side ok. no good way to check if its plugged in or anything. 
+    int ret = ledtach_set_gear(1, K_NO_WAIT);
+    if (ret < 0) {
+        LOG_ERR("Failed to set ledtach gear number: %d", ret);
+        // dont disable device or system on purpose. this is not as serious
+        return false;
     }
 
-    // tests done, stunt on it
-    for (int m = 0; m < 3; m++) {
-        for (int i = 0; i < role_devs->dev_ledtach_chainlen; i++)
-            ledtach_pix_set(i, colors[3]);
-        ledtach_flush();
-        k_msleep(50);
-
-        for (int i = 0; i < role_devs->dev_ledtach_chainlen; i++)
-            ledtach_pix_set(i, colors[2]);
-        ledtach_flush();
-        k_msleep(50);
+    ret = ledtach_set_rpm(0, K_NO_WAIT);
+    if (ret < 0) {
+        LOG_ERR("First call to ledtach_set_rpm failed: %d", ret);
+        // dont disable
+        return false;
     }
-    
-    struct led_rgb black = RGB(0, 0, 0);
-    for (int i = role_devs->dev_ledtach_chainlen; i >= 0; i--) {
-        struct led_rgb color = colors[(3 * i) / role_devs->dev_ledtach_chainlen];
 
-        for (int j = i; j >= 0; j--)
-            ledtach_pix_set(j, color);
+    // go ham after the first check
 
-        for (int j = i; j < role_devs->dev_ledtach_chainlen; j++)
-            ledtach_pix_set(i, black);
+    for (int i = 0; i < CONFIG_LEDTACH_REDLINE; i++) {
+        ledtach_set_rpm(i, K_NO_WAIT);
+        k_sleep(K_USEC(250));
+    }
 
-        ledtach_flush();
-        k_msleep(37);
+    for (int i = CONFIG_LEDTACH_REDLINE; i >= 0; i--) {
+        ledtach_set_rpm(i, K_NO_WAIT);
+        k_sleep(K_USEC(250));
+    }
+
+    // init success in roles.c usually means soft side ok. no good way to check if its plugged in or anything. 
+    ret = ledtach_set_gear(0, K_NO_WAIT);
+    if (ret < 0) {
+        LOG_ERR("Failed to clear ledtach gear number: %d", ret);
+        // now disable
+        // TODO: add deinit func to ledtach
+        role_devs->dev_ledtach_stat = DEVSTAT_NOT_RDY;
+        return false;
     }
     
     LOG_INF("LEDTACH\t\tOK");
@@ -452,12 +439,14 @@ static bool bit_ledtach() {
 }
 
 static int shell_bit_ledtach(const struct shell* shell, size_t argc, char** argv) {
-    (void)shell;
-    (void)argc;
-    (void)argv;
+    ARG_UNUSED(shell);
+    ARG_UNUSED(argc);
+    ARG_UNUSED(argv);
 
     return bit_ledtach() ? 0 : -1;
 }
+
+#endif // defined(CONFIG_LED_STRIP) && defined(CONFIG_EN_DEV_LEDTACH)
 
 #if defined(CONFIG_CAN) && (defined(CONFIG_EN_DEV_CAN0) || defined(CONFIG_EN_DEV_CAN1))
 
@@ -804,7 +793,9 @@ bool bit_role_specific_basic() {
 
     ok &= bit_ufirebirdii();
 
+#if defined(CONFIG_LED_STRIP) && defined(CONFIG_EN_DEV_LEDTACH)
     ok &= bit_ledtach();
+#endif
 
 #if defined(CONFIG_CAN)
 #if defined(CONFIG_EN_DEV_CAN0)
@@ -1049,7 +1040,7 @@ SHELL_STATIC_SUBCMD_SET_CREATE(sub_bit,
 #endif // LORA BIT Submenu
 
 #if defined(CONFIG_LED_STRIP) && defined(CONFIG_EN_DEV_LEDTACH)
-    SHELL_CMD(ledtach, NULL, "Run led tachometer test.", shell_bit_ledtach),
+    SHELL_CMD(ledtach, NULL, "Run LED Tachometer test.", shell_bit_ledtach),
 #endif // LEDTACH BIT Submenu
 
     SHELL_SUBCMD_SET_END
