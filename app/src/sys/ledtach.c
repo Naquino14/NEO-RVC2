@@ -67,8 +67,8 @@ int ledtach_conf(const char* file) {
 
         conf.osp[0] = CONFIG_LEDTACH_OSP;
 
-        conf.refresh_period_ms = CONFIG_LEDTACH_REFRESH_PERIOD;
-        conf.flash_period_ms = CONFIG_LEDTACH_FLASH_PERIOD;
+        conf.refresh_period_ms = (unsigned int)CONFIG_LEDTACH_REFRESH_PERIOD;
+        conf.flash_period_ms = (unsigned int)CONFIG_LEDTACH_FLASH_PERIOD;
         
         if (sscanf(CONFIG_LEDTACH_COLOR_LOW_RPM,  "%hhu, %hhu, %hhu", &conf.colors[0].r, &conf.colors[0].g, &conf.colors[0].b) < 3)
             return -EINVAL;
