@@ -8,25 +8,25 @@ config LEDTACH_COLOR_LOW_RPM
     string "Low revs tach color"
     default "84, 215, 255"
     help
-        "Low third RPM tach color. Uses the format 'rrr, ggg, bbb' in hex '0xNN' or decimal, from 0-255."
+        "Low third RPM tach color. Uses the format 'rrr, ggg, bbb' in decimal, from 0-255."
 
 config LEDTACH_COLOR_MED_RPM
     string "Medium revs tach color"
     default "245, 145, 5"
     help
-        "Middle third RPM tach color. Uses the format 'rrr, ggg, bbb' in hex '0xNN' or decimal, from 0-255."
+        "Middle third RPM tach color. Uses the format 'rrr, ggg, bbb' in decimal, from 0-255."
 
 config LEDTACH_COLOR_HIGH_RPM
     string "High revs tach color"
     default "255, 7, 14"
     help
-        "High third RPM tach color. Uses the format 'rrr, ggg, bbb' in hex '0xNN' or decimal, from 0-255." 
+        "High third RPM tach color. Uses the format 'rrr, ggg, bbb' in decimal, from 0-255." 
 
 config LEDTACH_COLOR_FLASH
     string "Flash (OSP or redline) tach color"
     default "233, 194, 255"
     help
-        "Flashing (OSP or redline) tach color. Uses the format 'rrr, ggg, bbb' in hex '0xNN' or decimal, from 0-255."
+        "Flashing (OSP or redline) tach color. Uses the format 'rrr, ggg, bbb' in decimal, from 0-255."
 
 config LEDTACH_FLASH_PERIOD
     int "Flash period past OSP"
