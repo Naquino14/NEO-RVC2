@@ -46,6 +46,14 @@ int ledtach_conf(const char* path);
 int ledtach_init();
 
 /**
+ * Stop and deinit the ledtach system and thread.
+ * 
+ * @retval 0 on success
+ * @retval negative error code (from `led_strip_update_rgb`) on failure.
+ */
+int ledtach_stop();
+
+/**
  * Set the current RPM. This is thread safe (when using K_NO_WAIT)!
  * 
  * @param rpm the vehicle's reported RPM

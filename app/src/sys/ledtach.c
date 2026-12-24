@@ -129,6 +129,20 @@ int ledtach_conf(const char* file) {
 }
 
 int ledtach_init() {
+    int ret = ledtach_stop();
+    if (ret < 0)
+        return ret;
+
+    update_strip_tid = k_thread_create(&update_strip_thread_data, 
+        update_strip_thread_sa, K_THREAD_STACK_SIZEOF(update_strip_thread_sa),
+        update_strip_ep, NULL, NULL, NULL,
+        UPDATE_STRIP_THREAD_PRIO, 0, K_NO_WAIT);
+
+    atomic_set(&rdy, true);
+    return 0;
+}
+
+int ledtach_stop() {
     atomic_set(&rdy, false);
     
     if (update_strip_tid != NULL)
@@ -144,13 +158,6 @@ int ledtach_init() {
 
     gear = 0; // force set, dont lock. 
     // This means reconfiguration should be disabled when the car is in forward gear. gear = 0 means park, neutral, or reverse. 
-
-    update_strip_tid = k_thread_create(&update_strip_thread_data, 
-        update_strip_thread_sa, K_THREAD_STACK_SIZEOF(update_strip_thread_sa),
-        update_strip_ep, NULL, NULL, NULL,
-        UPDATE_STRIP_THREAD_PRIO, 0, K_NO_WAIT);
-
-    atomic_set(&rdy, true);
     return 0;
 }
 
