@@ -59,12 +59,10 @@ config LEDTACH_NGEARS
     help
         Configures the number of gears the vehicle has. If set to 0 then idk. If set to 1 then define only 1 OSP in CONFIG_LEDTACH_OSP.
 
-if LEDTACH_NGEARS=1
 config LEDTACH_OSP
     int "(Gear 1) Optimal Shift Point"
     help
         Configures the optimal shift point (blinks rev gauge on pass) for 1st gear or all gears.
-endif
 
 if LEDTACH_NGEARS>=2
 config LEDTACH_G2_OSP
