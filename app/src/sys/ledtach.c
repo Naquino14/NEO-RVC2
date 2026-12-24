@@ -35,10 +35,10 @@ static k_tid_t update_strip_tid = NULL;
 
 static unsigned int tach;
 // use a mutex for once instead of a sem
-K_MUTEX_DEFINE(tach_lock);
+static K_MUTEX_DEFINE(tach_lock);
 
 static unsigned int gear;
-K_MUTEX_DEFINE(gear_lock);
+static K_MUTEX_DEFINE(gear_lock);
 
 static unsigned int rpm_osp_to_pix_idx(float x, float o) {
     float frac = ((float)CHAINLEN) / o;
