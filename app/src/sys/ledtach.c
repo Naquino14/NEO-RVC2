@@ -9,6 +9,11 @@
 
 #include "../roles.h"
 
+// uhh this is tricky but until I come up with a solution, just conditionally compile this out if
+// the ledtach device isnt enabled
+
+#if defined(CONFIG_LED_STRIP) && defined(CONFIG_EN_DEV_LEDTACH)
+
 LOG_MODULE_REGISTER(ledtach);
 
 #define CHAINLEN (DT_PROP(DT_ALIAS(ledtach), chain_length))
@@ -304,3 +309,5 @@ static void update_strip_ep(void*, void*, void*) {
         k_msleep(conf.refresh_period_ms); 
     }
 }
+
+#endif
