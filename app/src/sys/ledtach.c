@@ -4,6 +4,8 @@
 #include <zephyr/logging/log.h>
 #include <nrvc2_errno.h>
 #include <math.h>
+ #include <stdio.h>
+ #include <string.h>
 
 #include "../roles.h"
 
