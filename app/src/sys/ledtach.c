@@ -58,8 +58,6 @@ static void rpm_osp_dim(struct led_rgb* c, float x, float o) {
     c->r = ((uint8_t)(((float)c->r) * dim / 255));
 }
 
-#define ABS(x) ({ __typeof__(x) _x = (x); _x < 0 ? -_x : _x; })
-
 static atomic_t rdy = ATOMIC_INIT(false);
 bool ledtach_rdy() {
     return (bool)atomic_get(&rdy);
