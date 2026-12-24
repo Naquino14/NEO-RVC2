@@ -386,6 +386,8 @@ static int shell_bit_ufirebirdii(const struct shell *shell, size_t argc, char **
     return bit_ufirebirdii() ? 0 : -1;
 }
 
+#if defined(CONFIG_LED_STRIP) && defined(CONFIG_EN_DEV_LEDTACH)
+
 static bool bit_ledtach() {
     if (role_devs->dev_ledtach_stat != DEVSTAT_RDY) {
         LOG_WRN("LEDTACH\t\tSKIP");
@@ -440,6 +442,8 @@ static int shell_bit_ledtach(const struct shell* shell, size_t argc, char** argv
 
     return bit_ledtach() ? 0 : -1;
 }
+
+#endif // defined(CONFIG_LED_STRIP) && defined(CONFIG_EN_DEV_LEDTACH)
 
 #if defined(CONFIG_CAN) && defined(CONFIG_EN_DEV_CAN0) && defined(CONFIG_EN_DEV_CAN1)
 
@@ -759,7 +763,9 @@ bool bit_role_specific_basic() {
 
     ok &= bit_ufirebirdii();
 
+#if defined(CONFIG_LED_STRIP) && defined(CONFIG_EN_DEV_LEDTACH)
     ok &= bit_ledtach();
+#endif
 
 #if defined(CONFIG_EN_DEV_CAN0) && defined(CONFIG_EN_DEV_CAN1)
     ok &= bit_can(CAN_BIT_MODE_CONNECTED); // TODO: Changeme
@@ -997,7 +1003,7 @@ SHELL_STATIC_SUBCMD_SET_CREATE(sub_bit,
 #endif // LORA BIT Submenu
 
 #if defined(CONFIG_LED_STRIP) && defined(CONFIG_EN_DEV_LEDTACH)
-    SHELL_CMD(ledtach, NULL, "Run led tachometer test.", shell_bit_ledtach),
+    SHELL_CMD(ledtach, NULL, "Run LED Tachometer test.", shell_bit_ledtach),
 #endif // LEDTACH BIT Submenu
 
     SHELL_SUBCMD_SET_END
