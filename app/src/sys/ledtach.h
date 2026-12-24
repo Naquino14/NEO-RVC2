@@ -65,7 +65,7 @@ int ledtach_set_rpm(unsigned int rpm, k_timeout_t timeout);
  * @param newgear the new gear number
  * @param timeout the timeout period to wait for the mutex, which shouldnt be more than the refresh period I think.
  *
- *  @retval 0 on success
+ * @retval 0 on success
  * @retval -EINVAL if the gear number is greater than the number of gears set in the config
  * @retval -ENOINIT if this system is not ready (not initialized)
  * @retval -EDEVNOTRDY if the LED strip DMA device is not ready
