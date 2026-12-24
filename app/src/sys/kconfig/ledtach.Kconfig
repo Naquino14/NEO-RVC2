@@ -8,37 +8,37 @@ config LEDTACH_COLOR_LOW_RPM
     string "Low revs tach color"
     default "84, 215, 255"
     help
-        "Low third RPM tach color. Uses the format 'rrr, ggg, bbb' in decimal, from 0-255."
+        Low third RPM tach color. Uses the format 'rrr, ggg, bbb' in decimal, from 0-255.
 
 config LEDTACH_COLOR_MED_RPM
     string "Medium revs tach color"
     default "245, 145, 5"
     help
-        "Middle third RPM tach color. Uses the format 'rrr, ggg, bbb' in decimal, from 0-255."
+        Middle third RPM tach color. Uses the format 'rrr, ggg, bbb' in decimal, from 0-255.
 
 config LEDTACH_COLOR_HIGH_RPM
     string "High revs tach color"
     default "255, 7, 14"
     help
-        "High third RPM tach color. Uses the format 'rrr, ggg, bbb' in decimal, from 0-255." 
+        High third RPM tach color. Uses the format 'rrr, ggg, bbb' in decimal, from 0-255.
 
 config LEDTACH_COLOR_FLASH
     string "Flash (OSP or redline) tach color"
     default "233, 194, 255"
     help
-        "Flashing (OSP or redline) tach color. Uses the format 'rrr, ggg, bbb' in decimal, from 0-255."
+        Flashing (OSP or redline) tach color. Uses the format 'rrr, ggg, bbb' in decimal, from 0-255.
 
 config LEDTACH_FLASH_PERIOD
     int "Flash period past OSP"
     default 64
     help
-        "The minimum flash period in milliseconds to flash the CONFIG_LEDTACH_COLOR_FLASH color when revs climb past the current OSP. Default is 64 ms (15.625 Hz)."
+        The minimum flash period in milliseconds to flash the CONFIG_LEDTACH_COLOR_FLASH color when revs climb past the current OSP. Default is 64 ms (15.625 Hz).
 
 config LEDTACH_REFRESH_PERIOD
     int "LED strip refresh rate"
     default 8
     help
-        "The minimum refresh period of the LED strip in milliseconds. Default is 8 ms (125 Hz)."
+        The minimum refresh period of the LED strip in milliseconds. Default is 8 ms (125 Hz).
 
 config LEDTACH_MAXRPM
     int "Absolute maximum RPM"
